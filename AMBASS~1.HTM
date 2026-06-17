@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ambassador Points Tracker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f4f6fb;
+  min-height: 100vh;
+  padding: 32px 16px;
+  color: #1a1a2e;
+}
+
+.page { max-width: 620px; margin: 0 auto; }
+
+/* ── Config ── */
+details.cfg {
+  background: #fff;
+  border: 1.5px dashed #c8d0e0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 28px;
+}
+details.cfg summary {
+  cursor: pointer; font-size: 12px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: #6b7a99;
+  user-select: none;
+}
+details.cfg summary:hover { color: #3a5bd9; }
+.cfg-body { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.cfg-body label { font-size: 11px; font-weight: 700; color: #6b7a99; display: block; margin-bottom: 3px; }
+.cfg-body input {
+  width: 100%; padding: 8px 10px; border: 1.5px solid #dde2ef;
+  border-radius: 8px; font-size: 13px;
+}
+.cfg-body input:focus { outline: none; border-color: #3a5bd9; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.btn { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-blue  { background: #3a5bd9; color: #fff; }
+.btn-green { background: #10b981; color: #fff; }
+.btn-gray  { background: #6b7a99; color: #fff; }
+.btn:hover { opacity: .88; }
+#cfgMsg { font-size: 12px; margin-top: 6px; min-height: 16px; }
+
+/* ── Header ── */
+h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+.sub { font-size: 14px; color: #6b7a99; margin-bottom: 24px; }
+
+/* ── Select bar ── */
+.select-wrap { margin-bottom: 32px; }
+.select-wrap label { font-size: 12px; font-weight: 700; color: #6b7a99; text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 8px; }
+#nameSelect {
+  width: 100%; padding: 14px 16px;
+  border: 2px solid #dde2ef; border-radius: 12px;
+  font-size: 15px; color: #1a1a2e; background: #fff;
+  cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7a99' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+#nameSelect:focus { outline: none; border-color: #3a5bd9; box-shadow: 0 0 0 4px rgba(58,91,217,.1); }
+
+/* ── Stats ── */
+#stats { display: none; }
+
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.card {
+  background: #fff; border-radius: 14px; padding: 20px 18px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.06); border: 1.5px solid #eef0f8;
+}
+.card.blue { border-color: #3a5bd9; }
+.card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #6b7a99; margin-bottom: 8px; }
+.card-value { font-size: 40px; font-weight: 800; line-height: 1; }
+.card.blue .card-value { color: #3a5bd9; }
+
+/* ── Progress ── */
+.prog-card {
+  background: #fff; border-radius: 14px; padding: 20px 22px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.06); border: 1.5px solid #eef0f8;
+}
+.prog-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.prog-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.prog-frac { font-size: 13px; color: #6b7a99; font-weight: 600; }
+.track { background: #eef0f8; border-radius: 100px; height: 18px; overflow: hidden; }
+.fill {
+  height: 100%; border-radius: 100px; width: 0%;
+  background: linear-gradient(90deg, #3a5bd9, #6c8cff);
+  transition: width 1s cubic-bezier(.34,1.56,.64,1);
+}
+.fill.done { background: linear-gradient(90deg, #10b981, #34d399); }
+.prog-pct { font-size: 12px; color: #6b7a99; text-align: right; margin-top: 6px; }
+
+/* ── Celebration ── */
+#celebrate {
+  display: none; text-align: center; padding: 20px 0 8px;
+  animation: pop .5s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes pop { from { opacity:0; transform:scale(.6) } to { opacity:1; transform:scale(1) } }
+.cel-emoji { font-size: 52px; display: block; margin-bottom: 8px; }
+.cel-text { font-size: 18px; font-weight: 800; color: #10b981; }
+.cel-sub { font-size: 13px; color: #6b7a99; margin-top: 4px; }
+
+/* ── Confetti ── */
+#cv { position:fixed; inset:0; pointer-events:none; z-index:999; }
+
+/* ── Error ── */
+.err { background:#fff0f0; border:1.5px solid #fca5a5; border-radius:10px; padding:12px 16px; font-size:13px; color:#b91c1c; margin-bottom:16px; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="page">
+
+  <h1>Ambassador Points</h1>
+  <p class="sub">Select your name to view your points dashboard.</p>
+  <!-- Hidden setup panel — only visible at ?setup URL -->
+  <div id="setupPanel" style="display:none;background:#fff;border:1.5px dashed #c8d0e0;border-radius:12px;padding:20px;margin-bottom:24px;">
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#6b7a99;margin-bottom:14px;">⚙ Admin Setup</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div>
+        <label style="font-size:11px;font-weight:700;color:#6b7a99;display:block;margin-bottom:3px;">Personal Access Token</label>
+        <input type="password" id="setupTok" placeholder="patXXXXXXXXXXXXXX" style="width:100%;padding:8px 10px;border:1.5px solid #dde2ef;border-radius:8px;font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:#6b7a99;display:block;margin-bottom:3px;">Base ID</label>
+        <input type="text" id="setupBase" placeholder="appXXXXXXXXXXXXXX" style="width:100%;padding:8px 10px;border:1.5px solid #dde2ef;border-radius:8px;font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:#6b7a99;display:block;margin-bottom:3px;">Table Name</label>
+        <input type="text" id="setupTable" placeholder="Task Completion" style="width:100%;padding:8px 10px;border:1.5px solid #dde2ef;border-radius:8px;font-size:13px;">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="setupSaveBtn" style="padding:8px 18px;background:#3a5bd9;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Save & Reload</button>
+        <button id="testBtn" style="padding:8px 18px;background:#6b7a99;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">🔍 Test Token</button>
+      </div>
+      <div id="setupMsg" style="font-size:12px;min-height:16px;"></div>
+      <div id="setupDebug" style="font-size:11px;color:#6b7a99;margin-top:8px;background:#f5f7fa;border-radius:6px;padding:8px;"></div>
+    </div>
+  </div>
+
+  <div id="cfgMsg" style="font-size:13px;color:#6b7a99;margin-bottom:12px;"></div>
+  <div id="errMsg"></div>
+
+
+  <!-- Name selector -->
+  <div class="select-wrap">
+    <label for="nameSelect">Your Name</label>
+    <select id="nameSelect">
+      <option value="">— Select your name —</option>
+    </select>
+  </div>
+
+  <!-- Stats (hidden until name picked) -->
+  <div id="stats">
+    <div id="celebrate">
+      <span class="cel-emoji">🎉</span>
+      <div class="cel-text">You hit 40 points this month!</div>
+      <div class="cel-sub">Outstanding work — keep it up!</div>
+    </div>
+
+    <div class="cards">
+      <div class="card blue">
+        <div class="card-label">Points This Month</div>
+        <div class="card-value" id="vMonth">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">All-Time Points</div>
+        <div class="card-value" id="vAll">—</div>
+      </div>
+    </div>
+
+    <div class="prog-card">
+      <div class="prog-header">
+        <span class="prog-title">Monthly Goal</span>
+        <span class="prog-frac"><span id="pNow">0</span> / 40 pts</span>
+      </div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="prog-pct" id="pPct">0%</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Tiny hidden admin link at bottom -->
+<div style="text-align:center;margin-top:48px;">
+  <span id="adminLink" style="font-size:11px;color:#d1d5db;cursor:pointer;user-select:none;" onclick="toggleSetup()">⚙ admin</span>
+</div>
+
+<script>
+// ── Field names (edit these to match your Airtable exactly) ──────────────────
+const F = {
+  name:     'Select your name from the list below.',
+  points:   'Points Earned',
+  month:    'Month',
+  status:   'Approval Status',
+  approved: 'Approved'
+};
+
+// ── Config — stored in localStorage, set via ?setup URL ──────────────────────
+const S = {
+  get tok()   { return localStorage.getItem('at_tok')   || ''; },
+  get base()  { return localStorage.getItem('at_base')  || 'appcr0NMOs0KQXeMm'; },
+  get table() { return localStorage.getItem('at_table') || 'Task Completion - Approval'; },
+  save(t,b,tb){ localStorage.setItem('at_tok',t); localStorage.setItem('at_base',b); localStorage.setItem('at_table',tb); }
+};
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let records = [];
+let confetti = false;
+
+
+// ── Airtable fetch ─────────────────────────────────────────────────────────────
+async function fetchAll(tok, base, table) {
+  let all = [], offset = null;
+  do {
+    const p = new URLSearchParams({pageSize:100});
+    if (offset) p.set('offset', offset);
+    const r = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(table)}?${p}`,
+      {headers:{Authorization:`Bearer ${tok}`}});
+    if (!r.ok) { const e = await r.json(); throw new Error(e.error?.message || `HTTP ${r.status}`); }
+    const d = await r.json();
+    all = all.concat(d.records);
+    offset = d.offset;
+  } while (offset);
+  return all;
+}
+
+// ── Populate select ───────────────────────────────────────────────────────────
+function populateSelect(names) {
+  const sel = document.getElementById('nameSelect');
+  const sorted = [...names].sort();
+  sel.innerHTML = '<option value="">— Select your name —</option>' +
+    sorted.map(n => `<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('');
+}
+
+function namesFromRecords(recs) {
+  return [...new Set(recs.map(r => {
+    const v = r.fields[F.name];
+    return Array.isArray(v) ? v[0] : v;
+  }).filter(Boolean))];
+}
+
+// Fetch name list from field schema options (works even with 0 records)
+async function fetchNamesFromSchema(tok, base, table) {
+  const res = await fetch(`https://api.airtable.com/v0/meta/bases/${base}/tables`,
+    {headers:{Authorization:`Bearer ${tok}`}});
+  if (!res.ok) throw new Error('schema_scope_missing');
+  const data = await res.json();
+  const tbl = data.tables.find(t => t.name === table || t.id === table);
+  if (!tbl) throw new Error('table_not_found');
+  const field = tbl.fields.find(f => f.name === F.name);
+  if (!field) throw new Error('field_not_found');
+  // Single select or multiple select have .options.choices
+  if (field.options && field.options.choices) {
+    return field.options.choices.map(c => c.name);
+  }
+  throw new Error('not_a_select_field');
+}
+
+// ── Month key ─────────────────────────────────────────────────────────────────
+function monthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+function sameMonth(rec) {
+  const now = new Date();
+  const curMonth = now.getMonth() + 1; // 1–12
+  const curYear  = now.getFullYear();
+
+  const v = rec.fields[F.month];
+  if (v !== undefined && v !== null && v !== '') {
+    // Month field is a plain number (e.g. 6 = June)
+    // Use createdTime year to avoid counting same month from past years
+    const created = new Date(rec.createdTime);
+    return Number(v) === curMonth && created.getFullYear() === curYear;
+  }
+
+  // Fallback: use createdTime directly
+  const d = new Date(rec.createdTime);
+  return d.getMonth() + 1 === curMonth && d.getFullYear() === curYear;
+}
+
+// ── Render stats ──────────────────────────────────────────────────────────────
+function showStats(name) {
+  const mine = records.filter(r => {
+    const v = r.fields[F.name];
+    const n = Array.isArray(v) ? v[0] : v;
+    return n === name && r.fields[F.status] === F.approved;
+  });
+
+  const allPts = mine.reduce((s,r) => s + (Number(r.fields[F.points])||0), 0);
+  const monPts = mine.filter(sameMonth).reduce((s,r) => s + (Number(r.fields[F.points])||0), 0);
+
+  document.getElementById('vMonth').textContent = monPts;
+  document.getElementById('vAll').textContent   = allPts;
+  document.getElementById('pNow').textContent   = monPts;
+
+  const pct = Math.min(monPts/40*100, 100);
+  const fill = document.getElementById('fill');
+  fill.style.width = '0%';
+  fill.classList.toggle('done', monPts >= 40);
+  setTimeout(() => { fill.style.width = pct+'%'; }, 50);
+  document.getElementById('pPct').textContent = Math.round(pct)+'%';
+
+  const cel = document.getElementById('celebrate');
+  cel.style.display = monPts >= 40 ? 'block' : 'none';
+  if (monPts >= 40 && !confetti) launchConfetti();
+
+  document.getElementById('stats').style.display = 'block';
+}
+
+// ── Confetti ──────────────────────────────────────────────────────────────────
+function launchConfetti() {
+  confetti = true;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ['#3a5bd9','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899'];
+  const pts = Array.from({length:130}, () => ({
+    x: Math.random()*cv.width, y: Math.random()*-cv.height,
+    r: Math.random()*6+4, d: Math.random()*2.5+1,
+    c: colors[Math.floor(Math.random()*colors.length)],
+    t: Math.random()*10-5, ts: Math.random()*.1+.04
+  }));
+  let f=0;
+  function draw() {
+    ctx.clearRect(0,0,cv.width,cv.height);
+    pts.forEach(p => {
+      ctx.beginPath();
+      ctx.ellipse(p.x,p.y,p.r,p.r/2,p.t*Math.PI/180,0,Math.PI*2);
+      ctx.fillStyle=p.c; ctx.fill();
+      p.y+=p.d; p.t+=p.ts;
+      if(p.y>cv.height){p.y=-10;p.x=Math.random()*cv.width;}
+    });
+    if(++f<300) requestAnimationFrame(draw);
+    else { ctx.clearRect(0,0,cv.width,cv.height); confetti=false; }
+  }
+  draw();
+}
+
+// ── Wiring ────────────────────────────────────────────────────────────────────
+document.getElementById('nameSelect').addEventListener('change', function() {
+  if (!this.value) { document.getElementById('stats').style.display='none'; return; }
+  showStats(this.value);
+});
+
+function setMsg(txt, color) {
+  const el = document.getElementById('cfgMsg');
+  el.textContent = txt; el.style.color = color || '#6b7a99';
+}
+
+// ── Auto-connect on load ──────────────────────────────────────────────────────
+async function boot() {
+  const {tok, base, table} = S;
+  setMsg('Loading…');
+
+  try {
+    // Try schema API first (gets all names even with 0 records)
+    let names = [];
+    try {
+      names = await fetchNamesFromSchema(tok, base, table);
+    } catch(e) {
+      // Schema scope not available — fall back to records
+    }
+
+    records = await fetchAll(tok, base, table);
+
+    if (names.length === 0) names = namesFromRecords(records);
+
+    if (names.length === 0) {
+      setMsg('No ambassadors found yet — check back once names have been added.', '#f59e0b');
+    } else {
+      populateSelect(names);
+      setMsg('');
+    }
+  } catch(e) {
+    setMsg('Error: ' + e.message, '#b91c1c');
+    showSetup();
+  }
+}
+
+// ── Setup panel logic ─────────────────────────────────────────────────────────
+function showSetup() {
+  const panel = document.getElementById('setupPanel');
+  panel.style.display = 'block';
+  document.getElementById('setupTok').value   = S.tok;
+  document.getElementById('setupBase').value  = S.base;
+  document.getElementById('setupTable').value = S.table;
+  // Show debug info
+  const tok = S.tok;
+  const preview = tok ? tok.slice(0,6) + '…' + tok.slice(-4) : '(none)';
+  document.getElementById('setupDebug').textContent =
+    `Saved token: ${preview} | Base: ${S.base} | Table: ${S.table}`;
+}
+function toggleSetup() {
+  const panel = document.getElementById('setupPanel');
+  const visible = panel.style.display !== 'none';
+  panel.style.display = visible ? 'none' : 'block';
+  if (!visible) showSetup();
+}
+
+document.getElementById('testBtn').addEventListener('click', async () => {
+  const t  = document.getElementById('setupTok').value.trim();
+  const b  = document.getElementById('setupBase').value.trim();
+  const tb = document.getElementById('setupTable').value.trim();
+  const msg = document.getElementById('setupMsg');
+  const dbg = document.getElementById('setupDebug');
+  msg.style.color = '#6b7a99';
+  msg.textContent = 'Testing…';
+  let lines = [];
+  lines.push(`Token length: ${t.length} chars | Starts with: "${t.slice(0,6)}" | Ends with: "…${t.slice(-6)}"`);
+
+  // Step 1: verify token identity
+  try {
+    const r = await fetch('https://api.airtable.com/v0/meta/whoami', {headers:{Authorization:`Bearer ${t}`}});
+    const d = await r.json();
+    if (r.ok) lines.push(`✓ Token valid — user: ${d.email || d.id}`);
+    else lines.push(`✗ Token rejected: ${d.error?.message}`);
+  } catch(e) { lines.push('✗ whoami failed: ' + e.message); }
+
+  // Step 2: list bases token can see
+  try {
+    const r = await fetch('https://api.airtable.com/v0/meta/bases', {headers:{Authorization:`Bearer ${t}`}});
+    const d = await r.json();
+    if (r.ok) {
+      const names = (d.bases||[]).map(b => `"${b.name}" (${b.id})`).join(', ');
+      lines.push(`✓ Accessible bases: ${names || '(none)'}`);
+    } else lines.push(`✗ Base list failed: ${d.error?.message}`);
+  } catch(e) { lines.push('✗ bases list failed: ' + e.message); }
+
+  // Step 3: try the actual table
+  try {
+    const r = await fetch(`https://api.airtable.com/v0/${b}/${encodeURIComponent(tb)}?maxRecords=1`, {headers:{Authorization:`Bearer ${t}`}});
+    const d = await r.json();
+    if (r.ok) lines.push(`✓ Table accessible — ${d.records?.length ?? 0} records returned`);
+    else lines.push(`✗ Table fetch HTTP ${r.status}: ${d.error?.message}`);
+  } catch(e) { lines.push('✗ Table fetch failed: ' + e.message); }
+
+  dbg.textContent = lines.join('\n');
+  msg.textContent = '';
+});
+
+document.getElementById('setupSaveBtn').addEventListener('click', () => {
+  const t  = document.getElementById('setupTok').value.trim();
+  const b  = document.getElementById('setupBase').value.trim();
+  const tb = document.getElementById('setupTable').value.trim();
+  if (!t||!b||!tb) { document.getElementById('setupMsg').textContent = 'Fill in all fields'; return; }
+  S.save(t, b, tb);
+  document.getElementById('setupMsg').style.color = '#10b981';
+  document.getElementById('setupMsg').textContent = '✓ Saved! Reloading…';
+  setTimeout(() => location.reload(), 1000);
+});
+
+// Auto-show setup if no token saved or on ?setup
+if (!S.tok || location.search.includes('setup')) showSetup();
+
+boot();
+</script>
+</body>
+</html>
